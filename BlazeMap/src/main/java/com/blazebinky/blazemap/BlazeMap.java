@@ -102,7 +102,10 @@ public final class BlazeMap implements ModInitializer {
         int mapWidthInBlocks = 128 * blocksPerPixel;
         int minBlockX = data.centerX - mapWidthInBlocks / 2;
         int minBlockZ = data.centerZ - mapWidthInBlocks / 2;
-        int chunksPerSide = mapWidthInBlocks / 16;
+        // Vanilla MapItem.update scans a 256x256-block patch (and only one
+        // of 16 vertical pixel-column phases) per call in normal dimensions.
+        // Tile the map into those patches, with 16 calls per tile.
+        int tilesPerSide = (mapWidthInBlocks + 255) / 256;
 
         FillTask task = new FillTask(
             player.getUUID(),
@@ -111,7 +114,7 @@ public final class BlazeMap implements ModInitializer {
             data,
             minBlockX,
             minBlockZ,
-            chunksPerSide
+            tilesPerSide
         );
 
         TASKS.put(player.getUUID(), task);
@@ -131,12 +134,12 @@ public final class BlazeMap implements ModInitializer {
             return 0;
         }
 
-        int total = task.totalChunks();
+        int total = task.totalUpdates();
         int done = task.cursor;
         int percent = total == 0 ? 100 : (done * 100 / total);
 
         player.sendSystemMessage(Component.literal(
-            "BlazeMap: " + done + " / " + total + " chunks scanned (" + percent + "%)."
+            "BlazeMap: " + done + " / " + total + " map slices refreshed (" + percent + "%)."
         ));
         return 1;
     }
@@ -221,20 +224,23 @@ public final class BlazeMap implements ModInitializer {
                 continue;
             }
 
-            scanNextChunk(task, player);
+            scanNextSlice(task, player);
             budget--;
         }
     }
 
-    private static void scanNextChunk(FillTask task, ServerPlayer player) {
-        int xIndex = task.cursor % task.chunksPerSide;
-        int zIndex = task.cursor / task.chunksPerSide;
+    private static void scanNextSlice(FillTask task, ServerPlayer player) {
+        int tileIndex = task.cursor / 16;
+        int phase = task.cursor % 16;
 
-        int sampleX = task.minBlockX + xIndex * 16 + 8;
-        int sampleZ = task.minBlockZ + zIndex * 16 + 8;
+        int tileX = tileIndex % task.tilesPerSide;
+        int tileZ = tileIndex / task.tilesPerSide;
 
-        // Force the target chunk to be available before asking vanilla's map renderer
-        // to sample it. This may generate terrain that has never been visited before.
+        // Each vanilla update covers a 256-block square in normal dimensions.
+        // Position the player at the center of the current square.
+        int sampleX = task.minBlockX + tileX * 256 + 128;
+        int sampleZ = task.minBlockZ + tileZ * 256 + 128;
+
         task.level.getChunkAt(new BlockPos(sampleX, task.level.getMinY(), sampleZ));
 
         double oldX = player.getX();
@@ -242,9 +248,8 @@ public final class BlazeMap implements ModInitializer {
         double oldZ = player.getZ();
 
         try {
-            // MapItem.update uses the entity's position as the scan location.
-            // Move the server-side player only during this synchronous call, then restore
-            // the exact original position before the server can tick or send movement.
+            // Vanilla's renderer uses the entity's position to select a map patch.
+            // The move is synchronous and immediately undone before the next tick.
             player.setPos(sampleX + 0.5, oldY, sampleZ + 0.5);
             task.mapItem.update(task.level, player, task.data);
         } finally {
@@ -261,7 +266,7 @@ public final class BlazeMap implements ModInitializer {
         private final MapItemSavedData data;
         private final int minBlockX;
         private final int minBlockZ;
-        private final int chunksPerSide;
+        private final int tilesPerSide;
         private int cursor;
 
         private FillTask(
@@ -271,7 +276,7 @@ public final class BlazeMap implements ModInitializer {
                 MapItemSavedData data,
                 int minBlockX,
                 int minBlockZ,
-                int chunksPerSide
+                int tilesPerSide
         ) {
             this.playerId = playerId;
             this.level = level;
@@ -279,16 +284,16 @@ public final class BlazeMap implements ModInitializer {
             this.data = data;
             this.minBlockX = minBlockX;
             this.minBlockZ = minBlockZ;
-            this.chunksPerSide = chunksPerSide;
+            this.tilesPerSide = tilesPerSide;
             this.cursor = 0;
         }
 
-        private int totalChunks() {
-            return chunksPerSide * chunksPerSide;
+        private int totalUpdates() {
+            return tilesPerSide * tilesPerSide * 16;
         }
 
         private boolean isComplete() {
-            return cursor >= totalChunks();
+            return cursor >= totalUpdates();
         }
     }
 }
