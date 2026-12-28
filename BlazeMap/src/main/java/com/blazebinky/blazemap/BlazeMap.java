@@ -176,7 +176,7 @@ public final class BlazeMap implements ModInitializer {
 
             MapItemSavedData data = MapItem.getSavedData(held, (ServerLevel) player.level());
             if (data != null && !data.locked
-                    && data.dimension.equals((ServerLevel) player.level().dimension())) {
+                    && data.dimension.equals(player.level().dimension())) {
                 startTask(player, false);
             }
         }
