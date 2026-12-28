@@ -74,7 +74,7 @@ public final class BlazeMap implements ModInitializer {
             return 0;
         }
 
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = (ServerLevel) player.level();
         MapItemSavedData data = MapItem.getSavedData(held, level);
 
         if (data == null) {
@@ -174,9 +174,9 @@ public final class BlazeMap implements ModInitializer {
                 continue;
             }
 
-            MapItemSavedData data = MapItem.getSavedData(held, player.serverLevel());
+            MapItemSavedData data = MapItem.getSavedData(held, (ServerLevel) player.level());
             if (data != null && !data.locked
-                    && data.dimension.equals(player.serverLevel().dimension())) {
+                    && data.dimension.equals((ServerLevel) player.level().dimension())) {
                 startTask(player, false);
             }
         }
@@ -191,7 +191,7 @@ public final class BlazeMap implements ModInitializer {
             FillTask task = entry.getValue();
             ServerPlayer player = server.getPlayerList().getPlayer(playerId);
 
-            if (player == null || player.serverLevel() != task.level) {
+            if (player == null || player.level() != task.level) {
                 iterator.remove();
                 continue;
             }
