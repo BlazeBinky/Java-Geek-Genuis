@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "blazemap",
+  "version": "${version}",
+  "name": "BlazeMap",
+  "description": "Background map scanning and refresh tools for Minecraft 26.1.2.",
+  "authors": ["BlazeBinky"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.blazebinky.blazemap.BlazeMap"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.1.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
