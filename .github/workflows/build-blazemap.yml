@@ -1,0 +1,43 @@
+name: Build BlazeMap (Minecraft 26.1.2)
+
+on:
+  push:
+    branches:
+      - blazemap-build
+    paths:
+      - "BlazeMap/**"
+      - ".github/workflows/build-blazemap.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.9.4"
+
+      - name: Build mod
+        working-directory: BlazeMap
+        run: gradle --no-daemon clean build
+
+      - name: Upload test JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlazeMap-Minecraft-26.1.2
+          path: BlazeMap/build/libs/blazemap-*.jar
+          if-no-files-found: error
+          retention-days: 14
