@@ -1,3 +1,4 @@
-# BlazeMap build
+# BlazeMap 0.2.0
 
-Minecraft Java 26.1.2. Fabric Loader 0.20.1. Java 25.
+Optimized scan coverage, faster scan-line batches, and automatic refresh controls.
+Target: Minecraft Java 26.1.2 / Fabric.
